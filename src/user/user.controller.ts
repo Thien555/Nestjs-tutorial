@@ -5,15 +5,22 @@ import { UserService } from './user.service'
 
 @Controller('user')
 export class UserController {
-  getUsers(@Query('name') name: string) {
-    const userService = new UserService()
+  // private readonly userService: UserService
 
-    return userService.findAllUsers(name)
+  // constructor(userService: UserService) {
+  //   this.userService = userService
+  // }
+  constructor(private readonly userService: UserService) {}
+
+  @Get()
+  getUsers(@Query('name') name: string) {
+    return this.userService.findAllUsers(name)
+    // const userService = new UserService()
+    // return userService.findAllUsers(name)
     // const users = [
     //   { id: 1, name: 'John Doe' },
     //   { id: 2, name: 'Good Vu' },
     // ]
-
     // if (name) {
     //   return users.filter((user) =>
     //     user.name.toLowerCase().includes(name.toLowerCase()),
@@ -24,19 +31,16 @@ export class UserController {
 
   @Get(':id')
   getUserById(@Param('id') id: string) {
-    return { id, name: 'John Doe' }
+    return this.userService.getUserById(id)
   }
 
   @Post()
   createUser(@Body() createUserDto: CreateUserDto) {
-    return { data: createUserDto, message: 'User created successfully' }
+    return this.userService.createUser(createUserDto)
   }
 
   @Put(':id')
   updateUser(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return {
-      data: { id, ...updateUserDto },
-      message: 'User updated successfully',
-    }
+    return this.userService.updateUser(id, updateUserDto)
   }
 }

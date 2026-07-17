@@ -1,3 +1,4 @@
 export class CreateUserDto {
-  name: string
+  name!: string
+  email!: string
 }
