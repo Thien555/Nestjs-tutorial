@@ -1,0 +1,94 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+
+  // This project compiles to CommonJS (no "type": "module", built by `nest build`).
+  // - moduleFormat "cjs"      -> emit __dirname, not import.meta
+  // - importFileExtension ""  -> bare specifiers, which both the CJS build and
+  //                             ts-jest resolve; ".js" would break `jest` since
+  //                             only .ts files exist on disk.
+  moduleFormat           = "cjs"
+  generatedFileExtension = "ts"
+  importFileExtension    = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// User, Session, Account and Verification below are OWNED BY THE BETTER AUTH CLI
+/// (spec 0001, Key invariants). Do not add domain fields to them by hand: the next
+/// `generate` reverts the change without warning. Add fields through
+/// `user.additionalFields` in src/lib/auth/auth.config.ts, or put them on a new
+/// model with a foreign key to User.
+///
+/// Regenerate with:
+///   npx @better-auth/cli@latest generate --config src/lib/auth/auth.cli.ts --output prisma/schema.prisma
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          String?
+  banned        Boolean?  @default(false)
+  banReason     String?
+  banExpires    DateTime?
+  sessions      Session[]
+  accounts      Account[]
+
+  @@map("user")
+}
+
+model Session {
+  id             String   @id
+  expiresAt      DateTime
+  token          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  impersonatedBy String?
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
