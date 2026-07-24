@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -40,6 +39,12 @@ model User {
   banExpires    DateTime?
   sessions      Session[]
   accounts      Account[]
+
+  // Domain back-relations (virtual, no DB column). Prisma requires the inverse
+  // side of every relation, so these live here even though User is Better-Auth
+  // owned. Re-add them if `@better-auth/cli generate` ever rewrites this model.
+  hackathons              Hackathon[]
+  hackathonParticipations HackathonParticipant[]
 
   @@map("user")
 }
@@ -91,4 +96,34 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Hackathon {
+  id           String                 @id @default(cuid())
+  name         String
+  description  String?
+  startDate    DateTime
+  endDate      DateTime
+  isActive     Boolean                @default(true)
+  authorId     String
+  author       User                   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  participants HackathonParticipant[]
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  @@index([authorId])
+  @@map("hackathon")
+}
+
+model HackathonParticipant {
+  id          String    @id @default(cuid())
+  hackathonId String
+  hackathon   Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime  @default(now())
+
+  @@unique([hackathonId, userId])
+  @@index([userId])
+  @@map("hackathon_participant")
 }
